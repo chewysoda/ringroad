@@ -67,19 +67,20 @@ export class AudioEngine {
     this.source = null;
     this.analyser = null;
   }
-  pause() { return this.ctx?.suspend(); }
-  resume() { return this.ctx?.resume(); }
+  pause() { this.source?.halt?.(); return this.ctx?.suspend(); }
+  resume() {
+    this.source?.open?.().catch(() => this.onEnded?.('The device sound stopped.'));
+    return this.ctx?.resume();
+  }
 
   async device() { return LOCAL && await this.direct().catch((e) => { console.warn(e); return null; }) || this.shared(); }
 
   // The local server reads the Windows output itself, so there is nothing to share or choose.
   async direct() {
-    const gate = new AbortController();
-    const res = await fetch('/audio', { signal: gate.signal });
-    if (!res.ok) throw new Error(await res.text());
-    try { await (this.tapReady ??= this.ctx.audioWorklet.addModule(new URL('./tap.js', import.meta.url))); } catch (e) { this.tapReady = null; gate.abort(); throw e; }
+    try { await (this.tapReady ??= this.ctx.audioWorklet.addModule(new URL('./tap.js', import.meta.url))); } catch (e) { this.tapReady = null; throw e; }
     const node = new AudioWorkletNode(this.ctx, 'tap', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { rate: 48000 } });
-    const pump = async () => {
+    let gate = null;
+    const pump = async (res) => {
       const reader = res.body.getReader();
       let rest = new Uint8Array(0);
       for (;;) {
@@ -92,12 +93,28 @@ export class AudioEngine {
         if (whole && this.ctx.state === 'running') { const pcm = new Float32Array(all.buffer, 0, whole / 4).slice(); node.port.postMessage(pcm, [pcm.buffer]); }
       }
     };
-    pump().catch(() => {}).then(() => { if (!gate.signal.aborted) this.onEnded?.('The device sound stopped.'); });
-    return { node, stop: () => gate.abort() };
+    const halt = () => { gate?.abort(); gate = null; };
+    const open = async () => {
+      if (gate) return;
+      const mine = gate = new AbortController(), late = setTimeout(() => mine.abort(), 6000);
+      try {
+        // Firefox holds back a second request for the same address until the first ends, so each one is unique.
+        const res = await fetch(`/audio?${Date.now()}-${Math.random()}`, { signal: mine.signal, cache: 'no-store' });
+        if (!res.ok) throw new Error(await res.text());
+        pump(res).catch(() => {}).then(() => { if (gate === mine) { gate = null; this.onEnded?.('The device sound stopped.'); } });
+      } catch (e) {
+        if (gate !== mine) return;
+        gate = null;
+        throw e;
+      } finally { clearTimeout(late); }
+    };
+    await open();
+    return { node, open, halt, stop: halt };
   }
 
   async shared() {
     if (!navigator.mediaDevices?.getDisplayMedia) throw new Error('This browser cannot capture device sound. Use Chrome or Edge on a computer.');
+    if (!navigator.mediaDevices.getSupportedConstraints().suppressLocalAudioPlayback) throw new Error('This browser can share the screen but not its sound. Use Chrome or Edge, or pick a music file, the microphone or the built-in track.');
     let stream;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia({

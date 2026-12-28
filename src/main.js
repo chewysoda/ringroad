@@ -572,7 +572,7 @@ function frame(t) {
   const css = `#${stage.pal.trail.getHexString()}`;
   if (css !== painted) { painted = css; hot.setProperty('--hot', css); }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.pause(); } else if (mode === 'over') audio.resume(); });
 stage.loadCar().catch((e) => { console.error(e); $('error').textContent = 'The car model did not load. Start the game with play.bat, not by opening index.html.'; });
 requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).has('debug')) window.ringroad = { audio, stage, picker, car, keys, orbit, song, step, begin, get run() { return run; }, get objects() { return objects; }, get mode() { return mode; } };
