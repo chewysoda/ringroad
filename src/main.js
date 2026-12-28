@@ -184,11 +184,13 @@ const clear = (kind, lane, at) => !objects.some((o) => o.kind !== kind && o.lane
 // Things appear on a beat and reach the car a whole number of beats later, so they land in time.
 function compose() {
   const beat = 60 / audio.bpm, at = now + Math.max(2, Math.round(LEAD / beat)) * beat;
-  const gap = Math.max(.48, .95 - run.time * .004 - audio.energy * .2);
+  const gap = Math.max(.48 - audio.pace * .08, 1.1 - audio.pace * .55 - run.time * .004 - audio.energy * .2);
+  // Fast breakbeats have few kicks, so their snares and hats bring gates as well.
+  const hit = audio.kick || audio.pace > .5 && audio.note;
   if (at > run.quiet[0] && at < run.quiet[1]) return;
   if (car.tube) {
     const w = stage.dist + (at - now) * car.speed, { a, b } = car.tube;
-    if (w > a + 60 && w < b - car.speed * 1.9) { composeTube(at, gap); return; }
+    if (w > a + 60 && w < b - car.speed * 1.9) { composeTube(at, gap, hit); return; }
     if (w > a - 30 && w < b + 40) return;
   }
   if (audio.kick && run.time > run.nextRamp && !car.tube && at - run.lastGate > .45) {
@@ -202,7 +204,7 @@ function compose() {
     return;
   }
   if (run.collect) { composeShards(at); return; }
-  if (audio.kick && run.time > 1.5 && at - run.lastGate > gap) {
+  if (hit && run.time > 1.5 && at - run.lastGate > gap) {
     const mine = Math.round(car.x / LANE);
     const picks = LANES.filter((l) => clear('gate', l, at));
     const first = picks.includes(mine) && Math.random() < .5 ? mine : picks[Math.floor(Math.random() * picks.length)];
@@ -237,13 +239,13 @@ function spawnShard(put) {
 }
 
 // In the tunnel, shards wind round the walls and gates fill the bays between them.
-function composeTube(at, gap) {
+function composeTube(at, gap, hit) {
   if ((audio.note || run.collect && audio.kick) && at - run.lastShard > .16) {
     if (at - run.tubeStep > .34) { if (Math.random() < .08) run.tubeDir *= -1; run.tubeLane += run.tubeDir; run.tubeStep = at; }
     const lane = 100 + ((run.tubeLane % SECTORS) + SECTORS) % SECTORS;
     if (clear('shard', lane, at)) { run.collect ? spawnShard((big) => spawnTube('shard', run.tubeLane, at, big)) : spawnTube('shard', run.tubeLane, at); run.lastShard = at; }
   }
-  if (!run.collect && audio.kick && at - run.lastGate > gap) {
+  if (!run.collect && hit && at - run.lastGate > gap) {
     const mine = Math.round(car.x / ARC), count = audio.energy > .5 ? 4 : 3, first = Math.random() < .5 ? mine : Math.floor(Math.random() * SECTORS);
     for (let i = 0; i < count; i++) {
       const s = first + Math.round(i * SECTORS / count), lane = 100 + ((s % SECTORS) + SECTORS) % SECTORS;
@@ -380,7 +382,7 @@ function orbitStep(dt) {
   const all = orbit.hits === orbit.prompts.length, share = orbit.hits / orbit.prompts.length;
   run.orbits++; run.nextOrbit = run.time + 38;
   if (share >= .6) { run.score += (all ? 1500 : 500) * mult(); run.hull = Math.min(100, run.hull + (all ? 100 : 30)); stage.burst(car.x, 0, 160); }
-  call(all ? `Full orbit, every beat.${run.collect ? '' : ' Hull restored.'}` : share >= .6 ? `Clean orbit, ${orbit.hits} of ${orbit.prompts.length}` : `Slid wide, ${orbit.hits} of ${orbit.prompts.length}`, 2.4);
+  call(all ? `Full orbit, every beat.${run.collect ? '' : ' Hull restored.'}` : share >= .6 ? `Clean orbit, ${orbit.hits} of ${orbit.prompts.length}.${run.collect ? '' : ' Hull +30.'}` : `Slid wide, ${orbit.hits} of ${orbit.prompts.length}`, 2.4);
   orbit.stop(); car.turn = 0;
 }
 orbit.onJudge = (result, kind) => {
@@ -441,7 +443,6 @@ function collide(dt) {
       run.streak++; run.best = Math.max(run.best, run.streak); run.shards++;
       run.score += (o.big ? 200 : 50) * mult(); run.gems += o.big ? 1 : 0;
       if (run.collect && addNitro(o.big ? 3 : 1)) call('Nitro full', .9);
-      run.hull = Math.min(100, run.hull + 1.5);
       stage.burst(o.x, 0, o.big ? 70 : 34, o.y);
       if (run.streak % 8 === 0 && run.streak <= 56) call(`x${mult()}`, .9);
       stage.release(o.kind, o.mesh);
@@ -547,7 +548,7 @@ function step(dt) {
     now += dt; run.time += dt; run.seen.add(picker.current);
     nitroStep(dt);
     // Obstacles arrive on the beat whatever the speed, so nitro eases in rather than making them jump.
-    car.speed = lerp(car.speed, (run.burning ? 28 : 0) + 48 + audio.energy * 62 + Math.min(18, run.time * .12), dt * .7);
+    car.speed = lerp(car.speed, (run.burning ? 28 : 0) + 44 + audio.energy * 50 + audio.pace * 44 + 50 * (1 - Math.exp(-run.time / 180)), dt * .7);
     tunnelStep(); jumpStep(dt); orbitStep(dt);
     if (!orbit.active) { drive(dt); if (!run.waiting) compose(); }
     collide(dt);

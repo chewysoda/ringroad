@@ -22,7 +22,7 @@ class Onset {
 
 export class AudioEngine {
   spectrum = new Float32Array(BANDS);
-  bass = 0; mid = 0; treble = 0; level = 0; energy = 0; pitch = .5;
+  bass = 0; mid = 0; treble = 0; level = 0; energy = 0; pace = 0; pitch = .5;
   kick = 0; note = 0; beat = 0; bpm = 120; silentFor = 0; mood = [.4, .4, .5];
   chroma = Array(12).fill(0); tilt = .4;
   onEnded = null;
@@ -56,7 +56,7 @@ export class AudioEngine {
     this.env = new Float32Array(ENV_LEN);
     this.envPos = 0; this.envClock = 0; this.envMax = 0; this.bpmClock = 0;
     this.chroma.fill(0); this.chromaClock = 0; this.heard = 0; this.tiltSet = false; this.range = null;
-    this.long = null; this.silentFor = 0; this.density = 0;
+    this.long = null; this.silentFor = 0; this.density = 0; this.pace = 0;
     const hz = this.ctx.sampleRate / this.analyser.fftSize;
     this.edges = Array.from({ length: BANDS + 1 }, (_, i) => 35 * (14000 / 35) ** (i / BANDS) / hz);
   }
@@ -236,6 +236,9 @@ export class AudioEngine {
     this.note = this.notes.update(dt, highFlux);
     this.beat = this.kick ? 1 : this.beat * Math.exp(-dt * 5);
     this.density += ((this.kick || this.note ? 1 / dt : 0) - this.density) * Math.min(1, dt / 3);
+
+    // How fast the music feels. Counted from hits, because bpm often reads fast songs at half their tempo.
+    this.pace += (clamp((this.density - 1.8) / 3.8) - this.pace) * Math.min(1, dt / 2);
 
     const loud = clamp((this.bass + this.mid + this.treble) / 1.7);
     const busy = clamp(this.density / 7);

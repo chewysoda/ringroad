@@ -22,6 +22,12 @@ The three strongest notes pick the hues, beats turn the colour wheel, a change o
 
 Use the Mode button on the menu or the end screen. **Obstacles** is the full game. **Collect only** has no gates and no hull, so you can't wreck: follow one trail of shards, with a big gem on the kick drums. Missing one costs a step of your multiplier. Shards fill the nitro meter, and burning it pulls them to you. Press Esc and choose End run to see your score. Each mode keeps its own best score.
 
+## Speed and hull
+
+The more drum hits per second, the faster you drive and the closer together the gates come. Slow songs give you more room. You also keep getting faster the longer a run lasts.
+
+Each crash costs 20 hull, and only a planet drift gives it back: hit at least 60% of the rings for 30, or all of them for a full repair.
+
 ## Drifts, dodges and nitro
 
 - **Drift:** hold Space and swing from side to side. Points pile up while you slide and are paid when you let go. A longer drift is worth more, and switching direction on a kick drum gives a bonus. Crashing loses the pile.
