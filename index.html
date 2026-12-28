@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ringroad</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Ringroad game view"></canvas>
+
+<div id="cut"></div>
+<div id="hud" hidden>
+  <div class="tl"><div id="score">0</div><div id="mult">x1</div></div>
+  <div class="tr"><div id="hull"></div><div id="world"></div></div>
+  <div id="call" role="status"></div>
+  <div id="drive"><div id="slide"></div><button id="nitro" tabindex="-1"></button></div>
+  <div id="orbit" hidden><div class="pad"><div class="ring"></div><div class="key"></div></div><div class="word"></div><div class="next"></div></div>
+</div>
+
+<main id="menu">
+  <h1>Ringroad</h1>
+  <p id="lede">Drive the ring of a planet that is made out of whatever you're listening to.</p>
+  <div id="sources">
+    <button data-src="device"><b>Play to this device's sound</b><span>Spotify, YouTube, anything. Start your music and drive.</span></button>
+    <button data-src="file"><b>Open a music file</b><span>Or drop one anywhere on this page.</span></button>
+    <button data-src="mic"><b>Use the microphone</b><span>For a speaker in the room.</span></button>
+    <button data-src="demo"><b>Built-in track</b><span>No setup. Good for a first run.</span></button>
+  </div>
+  <div class="row"><button class="mode"></button><button class="look"></button></div>
+  <p id="error" role="alert"></p>
+  <p class="keys"><kbd>←</kbd> <kbd>→</kbd> steer &nbsp; <kbd>Space</kbd> drift &nbsp; <kbd>↑</kbd> nitro &nbsp; <kbd>O</kbd> planet drift &nbsp; <kbd>J</kbd> ramp &nbsp; <kbd>T</kbd> tunnel &nbsp; <kbd>Esc</kbd> pause &nbsp; <kbd>G</kbd> art style &nbsp; <kbd>V</kbd> look &nbsp; <kbd>Q</kbd> light mode &nbsp; <kbd>−</kbd> <kbd>+</kbd> character size</p>
+</main>
+
+<div id="panel" hidden>
+  <h2 id="panelTitle"></h2>
+  <pre id="panelStats"></pre>
+  <div class="row"><button id="go"></button><button id="end">End run</button><button class="mode"></button><button class="look"></button><button id="change">Change sound</button></div>
+</div>
+<input id="file" type="file" accept="audio/*,video/mp4" hidden>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
