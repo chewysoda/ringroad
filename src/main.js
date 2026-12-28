@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { AudioEngine, LOCAL } from './audio.js';
+import { AudioEngine, LOCAL, LINUX } from './audio.js';
 import { Stage, ROAD, TUBE, SECTORS } from './scene.js';
 import { worlds, WorldPicker } from './worlds.js';
 import { Orbit } from './orbit.js';
@@ -78,7 +78,7 @@ function call(text, secs = 1.6) { $('call').textContent = text; callTimer = secs
 async function begin(kind, file) {
   if (busy) return;
   busy = true;
-  $('error').textContent = kind === 'device' ? LOCAL ? 'Listening for this device\'s sound…' : 'Choose Entire screen, then turn on "Also share system audio".' : '';
+  $('error').textContent = kind === 'device' ? LOCAL ? 'Listening for this device\'s sound…' : LINUX ? 'Choose the browser tab that is playing music, and turn on its sound.' : 'Choose Entire screen, then turn on "Also share system audio".' : '';
   try {
     await audio.start(kind, file);
     song.reset();
@@ -141,7 +141,7 @@ function setMode(on) {
 }
 document.querySelectorAll('.mode').forEach((b) => { b.onclick = () => setMode(!collect); });
 setMode(collect);
-if (!LOCAL) document.querySelector('[data-src=device] span').textContent = 'Spotify, YouTube, anything. Choose Entire screen, then turn on system audio. Needs Chrome or Edge on a computer.';
+if (!LOCAL) document.querySelector('[data-src=device] span').textContent = LINUX ? 'Music playing in another browser tab. Share that tab with its sound. Needs Chrome. The local version hears every app.' : 'Spotify, YouTube, anything. Choose Entire screen, then turn on system audio. Needs Chrome or Edge on a computer.';
 document.querySelectorAll('[data-src]').forEach((b) => { b.onclick = () => { sourceDone = false; b.dataset.src === 'file' ? $('file').click() : begin(b.dataset.src); }; });
 $('file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) begin('file', f); };
 addEventListener('dragover', (e) => e.preventDefault());

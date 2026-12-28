@@ -1,6 +1,7 @@
 export const BANDS = 64;
 // The sound helper is part of the local server, so the hosted game has to ask the browser instead.
 export const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+export const LINUX = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ENV_RATE = 60, ENV_LEN = 420;
 
@@ -73,7 +74,7 @@ export class AudioEngine {
     return this.ctx?.resume();
   }
 
-  async device() { return LOCAL && await this.direct().catch((e) => { console.warn(e); return null; }) || this.shared(); }
+  async device() { return LOCAL && await this.direct().catch((e) => { console.warn(e); if (LINUX) throw e; return null; }) || this.shared(); }
 
   // The local server reads the Windows output itself, so there is nothing to share or choose.
   async direct() {
@@ -118,7 +119,7 @@ export class AudioEngine {
     let stream;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { displaySurface: 'monitor', frameRate: 1, width: 320, height: 180 },
+        video: { displaySurface: LINUX ? 'browser' : 'monitor', frameRate: 1, width: 320, height: 180 },
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
         systemAudio: 'include', monitorTypeSurfaces: 'include',
       });
@@ -127,7 +128,7 @@ export class AudioEngine {
     }
     if (!stream.getAudioTracks().length) {
       stream.getTracks().forEach((t) => t.stop());
-      throw new Error('That share had no sound in it. Try again, choose Entire screen, and turn on "Also share system audio" at the bottom of the window.');
+      throw new Error(LINUX ? 'That share had no sound in it. Play your music in a browser tab, share that tab and turn on its sound, or run the local version to hear any app.' : 'That share had no sound in it. Try again, choose Entire screen, and turn on "Also share system audio" at the bottom of the window.');
     }
     return this.fromStream(stream);
   }
