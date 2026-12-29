@@ -55,7 +55,7 @@ function pickRamp() {
   const vary = .92 + Math.random() * .16, r = RAMPS[i];
   return { ...r, flight: r.flight * vary, lift: r.lift * vary, half: r.half * vary, rise: r.rise * vary };
 }
-const DRIFTS = [null, { name: 'Nice drift', at: .7, fill: 12 }, { name: 'Great drift', at: 1.6, fill: 25 }, { name: 'Huge drift', at: 3, fill: 45 }];
+const DRIFTS = [null, { name: 'Nice drift', at: .5, fill: 15, bonus: 150 }, { name: 'Great drift', at: 1.3, fill: 30, bonus: 500 }, { name: 'Huge drift', at: 2.4, fill: 50, bonus: 1200 }, { name: 'Legendary drift', at: 4, fill: 80, bonus: 3000 }];
 const NITRO_MIN = 25, NITRO_SECS = 4;
 const wrap = (s) => s - LOOP * Math.round(s / LOOP);
 
@@ -184,7 +184,7 @@ const clear = (kind, lane, at) => !objects.some((o) => o.kind !== kind && o.lane
 // Things appear on a beat and reach the car a whole number of beats later, so they land in time.
 function compose() {
   const beat = 60 / audio.bpm, at = now + Math.max(2, Math.round(LEAD / beat)) * beat;
-  const gap = Math.max(.48 - audio.pace * .08, 1.1 - audio.pace * .55 - run.time * .004 - audio.energy * .2);
+  const gap = Math.max(.5, 1.15 - audio.pace * .25 - run.time * .002 - audio.energy * .2);
   // Fast breakbeats have few kicks, so their snares and hats bring gates as well.
   const hit = audio.kick || audio.pace > .5 && audio.note;
   if (at > run.quiet[0] && at < run.quiet[1]) return;
@@ -321,24 +321,27 @@ function slideStep(dt, sliding, held) {
   if (!sliding) { if (s && (!held || (s.grace -= dt) < 0)) bankSlide(); return; }
   const side = Math.sign(car.vx);
   if (!s) { run.slide = { time: 0, points: 0, tier: 0, side, grace: .5 }; return; }
-  s.grace = .5; s.time += dt; s.points += (60 + 50 * s.tier) * mult() * dt;
+  s.grace = .5; s.time += dt; s.points += (120 + 100 * s.tier) * mult() * dt;
   if (side !== s.side) {
     const onBeat = now - run.lastKick < .16;
-    s.side = side; s.time += onBeat ? .6 : .25; s.points += (onBeat ? 150 : 50) * mult();
+    s.side = side; s.time += onBeat ? .6 : .25; s.points += (onBeat ? 400 : 120) * mult();
     if (onBeat) { stage.burst(car.x, 1.4, 34, .4); call('Flick on the beat', .7); }
   }
-  if (s.tier < 3 && s.time > DRIFTS[s.tier + 1].at) { s.tier++; stage.burst(car.x, 1.6, 24 * s.tier, .4); }
+  if (s.tier < DRIFTS.length - 1 && s.time > DRIFTS[s.tier + 1].at) { s.tier++; call(DRIFTS[s.tier].name, .7); stage.burst(car.x, 1.6, 24 * s.tier, .4); }
 }
 function bankSlide() {
   const s = run.slide;
   run.slide = null;
   if (!s) return;
+  const d = DRIFTS[s.tier];
+  if (d) s.points += d.bonus * mult();
   run.score += s.points; run.bestDrift = Math.max(run.bestDrift, s.points);
-  if (!s.tier) return;
-  const d = DRIFTS[s.tier], full = addNitro(d.fill);
+  if (!d) return;
+  const full = addNitro(d.fill), before = mult();
+  run.streak += s.tier * 2; run.best = Math.max(run.best, run.streak);
   car.punch = Math.max(car.punch, s.tier * .28);
   stage.burst(car.x, 1.4, 30 * s.tier, .5);
-  call(`${d.name} +${Math.round(s.points).toLocaleString()}${full ? '. Nitro full' : ''}`, 1.2);
+  call(`${d.name} +${Math.round(s.points).toLocaleString()}${mult() > before ? `. x${mult()}` : ''}${full ? '. Nitro full' : ''}`, 1.4);
 }
 
 function dodge(o, gap) {
@@ -458,7 +461,7 @@ function collide(dt) {
         return false;
       }
       if (now < run.safe) return true;
-      if (run.slide?.tier) call('Drift lost', 1);
+      if (run.slide?.tier) { const half = run.slide.points / 2; run.score += half; call(`Drift cut short +${Math.round(half).toLocaleString()}`, 1); }
       run.slide = null; run.chain = 0;
       run.hull -= 20; run.streak = 0; run.safe = now + 1.1; stage.hit = 1; shake = calm ? 0 : 1;
       for (let i = 0; i < 90; i++) stage.puff(o.x, -.5, i % 3 ? 1 : 0, 2.4);
@@ -524,7 +527,7 @@ function hud(dt) {
   callTimer -= dt;
   if (callTimer <= 0) $('call').textContent = audio.silentFor > 3 ? 'No sound coming in. Press play on your music.' : '';
   const s = run.slide, n = Math.floor(run.nitro / 10), ready = run.burning || run.nitro >= NITRO_MIN;
-  const lines = [s && s.time > .25 ? `drift [${'#'.repeat(s.tier)}${'.'.repeat(3 - s.tier)}] +${Math.round(s.points / 10) * 10}` : '', `nitro [${'#'.repeat(n)}${'.'.repeat(10 - n)}] ${run.burning ? 'burning' : ready ? usedTouch ? 'tap' : 'press ↑' : ''}`];
+  const lines = [s && s.time > .25 ? `drift [${'#'.repeat(s.tier)}${'.'.repeat(DRIFTS.length - 1 - s.tier)}] +${Math.round(s.points / 10) * 10}` : '', `nitro [${'#'.repeat(n)}${'.'.repeat(10 - n)}] ${run.burning ? 'burning' : ready ? usedTouch ? 'tap' : 'press ↑' : ''}`];
   $('drive').hidden = orbit.active;
   if (lines.join() !== gauge) { gauge = lines.join(); $('slide').textContent = lines[0]; $('nitro').textContent = lines[1]; $('nitro').classList.toggle('ready', ready); $('nitro').classList.toggle('burning', run.burning); }
   const bars = Math.ceil(Math.max(0, run.hull) / 10);
@@ -548,7 +551,7 @@ function step(dt) {
     now += dt; run.time += dt; run.seen.add(picker.current);
     nitroStep(dt);
     // Obstacles arrive on the beat whatever the speed, so nitro eases in rather than making them jump.
-    car.speed = lerp(car.speed, (run.burning ? 28 : 0) + 44 + audio.energy * 50 + audio.pace * 44 + 50 * (1 - Math.exp(-run.time / 180)), dt * .7);
+    car.speed = lerp(car.speed, (run.burning ? 24 : 0) + 40 + audio.energy * 34 + audio.pace * 24 + 26 * (1 - Math.exp(-run.time / 240)), dt * .7);
     tunnelStep(); jumpStep(dt); orbitStep(dt);
     if (!orbit.active) { drive(dt); if (!run.waiting) compose(); }
     collide(dt);

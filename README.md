@@ -46,7 +46,7 @@ Each crash costs 20 hull, and only a planet drift gives it back: hit at least 60
 
 ## Drifts, dodges and nitro
 
-- **Drift:** hold Space and swing from side to side. Points pile up while you slide and are paid when you let go. A longer drift is worth more, and switching direction on a kick drum gives a bonus. Crashing loses the pile.
+- **Drift:** hold Space and swing from side to side. Points pile up while you slide and are paid when you let go. There are four levels, from Nice to Legendary (about four seconds). Each level pays faster, adds a bigger bonus and more nitro when you let go, and builds your multiplier. Switching direction counts towards the next level, and doing it on a kick drum pays much more. Crashing mid-drift keeps only half the pile.
 - **Dodge:** leaving a gate's path before it reaches you pays out, and leaving at the last second pays most. Dodges within three seconds of each other chain up to x5, and dodging mid-drift counts double.
 - **Nitro:** drifts and dodges fill the meter. Press Up to burn it: you go faster, score faster and smash straight through gates. Press again to save what's left.
 
